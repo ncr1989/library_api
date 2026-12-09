@@ -1,0 +1,106 @@
+
+name: Backend E2E Integration Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Test backend with frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        working-directory: library_frontend/library-frontend
+
+    steps:
+      # Checkout the backend code from this push or PR
+      - name: Checkout backend
+        uses: actions/checkout@v7
+        with:
+          path: library_api/library-api
+
+      # Checkout the frontend main branch
+      - name: Checkout frontend
+        uses: actions/checkout@v7
+        with:
+          repository: ncr1989/library-frontend
+          ref: main
+          path: library_frontend/library-frontend
+
+      # Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24.10.0
+          cache: npm
+          cache-dependency-path: library_frontend/library-frontend/package-lock.json
+
+      - name: Set npm version
+        run: |
+          npm install --global npm@11.6.1
+          npm --version
+
+      # Install frontend dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # Install Chromium
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # Start the complete application
+      - name: Start application stack
+        run: |
+          docker compose -f compose.e2e.yaml up \
+            --build \
+            --detach \
+            --wait \
+            --wait-timeout 180
+
+      # Execute frontend browser tests against this backend revision
+      - name: Run Playwright tests
+        env:
+          CI: true
+          E2E_USERNAME: admin@mail.com
+          E2E_PASSWORD: admin123
+          E2E_ADMIN_USERNAME: admin@mail.com
+          E2E_ADMIN_PASSWORD: admin123
+          E2E_STUDENT_USERNAME: jean@mail.com
+          E2E_STUDENT_PASSWORD: password123
+        run: npm run test:e2e -- --project=chromium
+
+      # Preserve logs if something fails
+      - name: Capture Compose logs
+        if: always()
+        run: |
+          docker compose -f compose.e2e.yaml logs --no-color \
+            > compose-e2e.log || true
+
+      - name: Upload E2E diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: backend-e2e-results
+          path: |
+            library_frontend/library-frontend/playwright-report/
+            library_frontend/library-frontend/test-results/
+            library_frontend/library-frontend/compose-e2e.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Always clean up
+      - name: Stop application stack
+        if: always()
+        run: |
+          docker compose -f compose.e2e.yaml down \
+            --volumes \
+            --remove-orphans
