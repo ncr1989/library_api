@@ -4,12 +4,12 @@ import com.cs2i.libraryapi.config.SecurityConfig;
 import com.cs2i.libraryapi.entity.Bibliothecaire;
 import com.cs2i.libraryapi.security.JwtUtil;
 import com.cs2i.libraryapi.service.BibliothecaireService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,10 +26,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityRoutesTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
+    @Autowired
+    private JsonMapper objectMapper;
 
-    @MockBean private BibliothecaireService bibliothecaireService;
-    @MockBean private JwtUtil jwtUtil;
+    @MockitoBean private BibliothecaireService bibliothecaireService;
+    @MockitoBean private JwtUtil jwtUtil;
 
 
 
