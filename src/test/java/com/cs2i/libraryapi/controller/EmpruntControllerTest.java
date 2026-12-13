@@ -6,13 +6,13 @@ import com.cs2i.libraryapi.entity.Etudiant;
 import com.cs2i.libraryapi.entity.Exemplaire;
 import com.cs2i.libraryapi.security.JwtUtil;
 import com.cs2i.libraryapi.service.EmpruntService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -35,10 +35,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class EmpruntControllerTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
+    @Autowired
+    private JsonMapper objectMapper;
 
-    @MockBean private EmpruntService empruntService;
-    @MockBean private JwtUtil jwtUtil;
+    @MockitoBean private EmpruntService empruntService;
+    @MockitoBean private JwtUtil jwtUtil;
 
     private Emprunt emprunt;
 
