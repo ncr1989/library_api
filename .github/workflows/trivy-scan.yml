@@ -1,0 +1,57 @@
+name: Trivy Backend Container Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-scan:
+    name: Build and scan backend image
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend Docker image
+        run: |
+          docker build --pull \
+            --tag library-api:${{ github.sha }} .
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: image
+          image-ref: library-api:${{ github.sha }}
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          output: trivy-backend-report.txt
+          exit-code: '1'
+
+      - name: Display scan report
+        if: always()
+        run: |
+          if [ -f trivy-backend-report.txt ]; then
+            cat trivy-backend-report.txt
+          else
+            echo "No Trivy report was generated."
+          fi
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-backend-report
+          path: trivy-backend-report.txt
+          if-no-files-found: ignore
+          retention-days: 14
