@@ -14,6 +14,10 @@ RUN ./mvnw package -DskipTests
 # Runtime
 FROM eclipse-temurin:17.0.21.1_2-jre-noble
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY --from=build /app/target/*.jar app.jar
